@@ -13,6 +13,46 @@ jobs:
   check:                # the job's name is the status check's name
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5          # get the code onto the runner
-      - name: Run tests
-        run: python3 -m unittest discover -s tests -t . -v
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0   # full history, so origin/main exists for comparisons
+
+      # PRs compare against the branch they target; pushes against the previous commit
+      - name: Work out the comparison base
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE_BRANCH: ${{ github.base_ref }}
+        run: |
+          if [ "$EVENT" = "pull_request" ]; then
+            echo "BASE_REF=origin/${BASE_BRANCH}" >> "$GITHUB_ENV"
+          else
+            echo "BASE_REF=HEAD~1" >> "$GITHUB_ENV"
+          fi
+
+      - name: No new suppressions
+        run: scripts/suppressions-check.sh "$BASE_REF"
+
+      - name: Install dev tools
+        run: |
+          python3 -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/pip" install -r requirements-dev.txt
+          echo "$RUNNER_TEMP/venv/bin" >> "$GITHUB_PATH"
+
+      - name: Lint
+        run: ruff check .
+
+      - name: Formatting
+        run: ruff format --check .
+
+      - name: Types
+        run: mypy --strict --exclude '^\.venv/' .
+
+      - name: Tests with coverage
+        run: |
+          coverage run --branch -m unittest discover -s tests -t .
+          coverage report --fail-under=90 --show-missing
+          coverage xml
+
+      - name: Coverage of changed lines
+        if: github.event_name == 'pull_request'
+        run: diff-cover coverage.xml --compare-branch="$BASE_REF" --fail-under=90
