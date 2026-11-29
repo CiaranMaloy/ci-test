@@ -1,5 +1,5 @@
 """A tiny calculator used to learn CI."""
-import os  # noqa: F401
+
 
 def add(a: float, b: float) -> float:
     """Return a + b."""
@@ -18,5 +18,5 @@ def multiply(a: float, b: float) -> float:
     """Return a * b"""
     return a * b
 
-def half(x):
+def half(x: float) -> float:
     return divide(x, 2)
