@@ -1,5 +1,5 @@
 """A tiny calculator used to learn CI."""
-
+import os  # noqa: F401
 
 def add(a: float, b: float) -> float:
     """Return a + b."""
