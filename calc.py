@@ -12,3 +12,7 @@ def divide(a: float, b: float) -> float:
         msg = "cannot divide by zero"
         raise ValueError(msg)
     return a / b
+
+def multiply(a: float, b: float) -> float:
+    """Return a * b"""
+    return a * b
